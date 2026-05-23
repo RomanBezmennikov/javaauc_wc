@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>STOMP WebSocket Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+</head>
+<body>
+    <h2>WebSocket + STOMP Test</h2>
+    <div id="logs" style="font-family: monospace; white-space: pre-wrap; background: #f4f4f4; padding: 10px; height: 400px; overflow: auto;"></div>
+
+    <script>
+        var socket = new SockJS('http://localhost:8081/ws-auction');
+        var stompClient = Stomp.over(socket);
+        
+        // Выводим отладочные сообщения в div
+        stompClient.debug = function(str) {
+            document.getElementById('logs').innerHTML += '<div>' + new Date().toLocaleTimeString() + ' - ' + str + '</div>';
+        };
+
+        stompClient.connect({}, function(frame) {
+            document.getElementById('logs').innerHTML += '<div style="color:green;">✅ Connected: ' + frame + '</div>';
+            
+            // Подписка на новые лоты
+            stompClient.subscribe('/topic/lots/new', function(message) {
+                document.getElementById('logs').innerHTML += '<div style="color:blue;">📢 New lot: ' + message.body + '</div>';
+            });
+            
+            // Подписка на обновления лотов
+            stompClient.subscribe('/topic/lots/update', function(message) {
+                document.getElementById('logs').innerHTML += '<div style="color:orange;">✏️ Update: ' + message.body + '</div>';
+            });
+            
+            // Подписка на удаление лотов
+            stompClient.subscribe('/topic/lots/delete', function(message) {
+                document.getElementById('logs').innerHTML += '<div style="color:red;">🗑️ Delete: ' + message.body + '</div>';
+            });
+            
+            document.getElementById('logs').innerHTML += '<div>✅ Subscribed to /topic/lots/new, /topic/lots/update, /topic/lots/delete</div>';
+        }, function(error) {
+            document.getElementById('logs').innerHTML += '<div style="color:red;">❌ Connection error: ' + error + '</div>';
+        });
+    </script>
+</body>
+</html>
